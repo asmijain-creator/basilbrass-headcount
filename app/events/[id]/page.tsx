@@ -66,7 +66,7 @@ export default async function EventPage({ params }: { params: Promise<{ id: stri
             </>
           )}
         </div>
-        <a href="/" className="mt-6 inline-block rounded-full bg-basil px-5 py-2 font-semibold text-cream">
+        <a href="/" className="btn mt-6">
           Upload a fixed file
         </a>
       </div>
@@ -98,7 +98,7 @@ export default async function EventPage({ params }: { params: Promise<{ id: stri
           </p>
         </div>
         {closed && (
-          <a href={`/api/runs/${run.id}/pack`} className="rounded-full border border-basil px-4 py-2 text-sm font-semibold text-basil hover:bg-basil-soft">
+          <a href={`/api/runs/${run.id}/pack`} className="btn-outline">
             Caterer pack (PDF)
           </a>
         )}

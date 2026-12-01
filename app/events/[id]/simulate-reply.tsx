@@ -52,7 +52,7 @@ export default function SimulateReply({ runId, guests }: { runId: string; guests
           placeholder={'e.g. "Will bring my wife, she\'s Jain"'}
           className="w-full rounded-lg border border-line bg-cream px-3 py-2 text-sm"
         />
-        <button disabled={busy} className="rounded-full bg-basil px-4 py-2 text-sm font-semibold text-cream disabled:opacity-60">
+        <button disabled={busy} className="btn">
           {busy ? "Reading..." : "Send reply"}
         </button>
       </form>

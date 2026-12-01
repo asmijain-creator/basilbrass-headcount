@@ -69,7 +69,7 @@ export default function UploadForm() {
             const f = e.dataTransfer.files?.[0];
             if (f) setFile(f);
           }}
-          className={`flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed px-4 py-10 text-center transition ${
+          className={`flex cursor-pointer flex-col items-center justify-center rounded-xl border border-dashed px-4 py-10 text-center transition ${
             drag ? "border-basil bg-basil-soft" : "border-line bg-cream hover:border-brass"
           }`}
         >
@@ -93,7 +93,7 @@ export default function UploadForm() {
           <button
             type="submit"
             disabled={busy}
-            className="rounded-full bg-basil px-6 py-2.5 font-semibold text-cream shadow-sm transition hover:bg-basil/90 disabled:opacity-60"
+            className="btn"
           >
             {busy ? "Working..." : dryRun ? "Check file" : "Start RSVPs"}
           </button>
@@ -167,7 +167,7 @@ export default function UploadForm() {
             </details>
           )}
           {result.boardPath && (
-            <a href={result.boardPath} className="mt-4 inline-block rounded-full border border-basil px-4 py-2 text-sm font-semibold text-basil hover:bg-basil-soft">
+            <a href={result.boardPath} className="btn-outline mt-4">
               Open the event page &rarr;
             </a>
           )}

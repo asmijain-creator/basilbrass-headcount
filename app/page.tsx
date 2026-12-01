@@ -1,60 +1,101 @@
 import UploadForm from "./upload-form";
 
+const steps = [
+  ["Upload", "One Excel file per event: a Guests sheet and an Event sheet. If anything is wrong, you're told exactly what, and no guest is emailed."],
+  ["Invite", "Every guest gets one email asking if they're coming, who they're bringing and any dietary needs."],
+  [
+    "Chase",
+    "Up to two reminders for people who haven't replied, and one clarifying email for unclear answers like “maybe”. Anyone who declines or asks to be left alone is never emailed again.",
+  ],
+  ["Seat", "When the window closes, VIPs are seated first, then everyone else in the order they replied. Whoever doesn't fit is told clearly they're on the waitlist."],
+  ["Report", "You get one email titled “Final headcount”, and a separate ESCALATION email for any VIP who never replied."],
+] as const;
+
 export default function Home() {
   return (
-    <div className="grid gap-8 lg:grid-cols-[1.2fr_1fr]">
-      <section>
-        <p className="text-sm font-semibold uppercase tracking-widest text-brass">For event hosts</p>
-        <h1 className="mt-2 font-display text-4xl leading-tight text-basil sm:text-5xl">Upload the guest list. Get a headcount you can trust.</h1>
-        <p className="mt-4 max-w-xl text-muted">
+    <div>
+      {/* Hero */}
+      <section className="mx-auto max-w-3xl text-center">
+        <p className="eyebrow">For event hosts</p>
+        <h1 className="mt-4 text-4xl leading-[1.15] sm:text-[52px]">Upload the guest list. Get a headcount you can trust.</h1>
+        <hr className="rule mx-auto my-7" />
+        <p className="mx-auto max-w-2xl text-[17px] text-ink/80">
           We email every guest, chase the ones who don&apos;t reply, read answers like &ldquo;will bring my wife, she&apos;s Jain&rdquo;, keep to the
           venue&apos;s capacity, and send you one final headcount with a dietary summary when RSVPs close.
         </p>
-        <div className="mt-8">
-          <UploadForm />
+        <div className="mt-8 flex flex-wrap justify-center gap-3">
+          <a href="#upload" className="btn">
+            Upload a guest list
+          </a>
+          <a href="/BasilBrass_Input_Template.xlsx" className="btn-outline">
+            Download template
+          </a>
         </div>
       </section>
 
-      <aside className="space-y-4">
-        <div className="card p-5">
-          <h2 className="font-display text-xl text-basil">How it works</h2>
-          <ol className="mt-3 space-y-3 text-sm">
-            {[
-              ["Upload", "One Excel file per event: a Guests sheet and an Event sheet. If anything is wrong, you're told and no guest is emailed."],
-              ["Invite", "Every guest gets one email asking if they're coming, who they're bringing and any dietary needs."],
-              ["Chase", "Up to two reminders for people who haven't replied, and one clarifying email for unclear answers like \"maybe\". Anyone who declines or asks to be left alone is never emailed again."],
-              ["Seat", "When the window closes, VIPs are seated first, then everyone else in the order they replied. Whoever doesn't fit is told clearly they're on the waitlist."],
-              ["Report", "You get one email titled \"Final headcount\", and a separate ESCALATION email for any VIP who never replied."],
-            ].map(([t, d], i) => (
-              <li key={t} className="flex gap-3">
-                <span className="mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full bg-basil-soft text-xs font-bold text-basil">{i + 1}</span>
-                <span>
-                  <b>{t}.</b> <span className="text-muted">{d}</span>
-                </span>
-              </li>
-            ))}
-          </ol>
+      {/* Upload */}
+      <section id="upload" className="mt-16 scroll-mt-40 sm:mt-20">
+        <div className="panel px-4 py-10 sm:px-12 sm:py-14">
+          <div className="mx-auto max-w-2xl">
+            <h2 className="text-center text-3xl sm:text-4xl">Start an event</h2>
+            <hr className="rule mx-auto my-5" />
+            <UploadForm />
+          </div>
         </div>
-        <div className="card p-5 text-sm">
-          <h2 className="font-display text-xl text-basil">The file</h2>
-          <p className="mt-2 text-muted">
-            <b className="text-ink">Guests</b>: guest_id, name, email, vip
-            <br />
-            <b className="text-ink">Event</b>: event_id, event_name, venue_capacity, host_email, reminder_gap_minutes, rsvp_window_minutes
+      </section>
+
+      {/* How it works: alternating text / numeral blocks */}
+      <section id="how" className="mt-20 scroll-mt-40">
+        <div className="text-center">
+          <p className="eyebrow">From upload to final count</p>
+          <h2 className="mt-3 text-3xl sm:text-4xl">How it works</h2>
+          <hr className="rule mx-auto my-5" />
+        </div>
+        <ol className="mt-8 divide-y divide-line border-y border-line">
+          {steps.map(([title, text], i) => (
+            <li key={title} className={`grid items-center gap-4 py-8 sm:grid-cols-[1fr_2fr] sm:gap-10 ${i % 2 ? "sm:[direction:rtl]" : ""}`}>
+              <div className="text-center [direction:ltr]">
+                <span className="font-display text-6xl text-brass/70 sm:text-7xl">{String(i + 1).padStart(2, "0")}</span>
+              </div>
+              <div className="text-center [direction:ltr] sm:text-left">
+                <h3 className="text-2xl sm:text-3xl">{title}</h3>
+                <p className="mt-2 text-ink/75">{text}</p>
+              </div>
+            </li>
+          ))}
+        </ol>
+      </section>
+
+      {/* File + scripts */}
+      <section className="mt-20 grid gap-6 md:grid-cols-2">
+        <div id="file" className="card scroll-mt-40 p-8 text-center">
+          <h2 className="text-2xl sm:text-3xl">The file</h2>
+          <hr className="rule mx-auto my-5" />
+          <p className="text-ink/80">
+            <b className="font-semibold text-basil">Guests</b>: guest_id, name, email, vip
           </p>
-          <a href="/BasilBrass_Input_Template.xlsx" className="mt-3 inline-block font-semibold text-basil underline decoration-brass underline-offset-4">
+          <p className="mt-1 text-ink/80">
+            <b className="font-semibold text-basil">Event</b>: event_id, event_name, venue_capacity, host_email, reminder_gap_minutes, rsvp_window_minutes
+          </p>
+          <a href="/BasilBrass_Input_Template.xlsx" className="link-arrow mt-6">
             Download the template
           </a>
         </div>
-        <div className="card p-5 text-sm text-muted">
-          <h2 className="font-display text-xl text-basil">For scripts</h2>
-          <p className="mt-2">
-            <code className="rounded bg-cream-deep px-1">POST /api/upload</code> with the .xlsx as multipart field <code className="rounded bg-cream-deep px-1">file</code>{" "}
-            or as the raw body. Returns JSON: <code>200</code> started, <code>422</code> rejected with <code>errors[]</code>. Add{" "}
-            <code>?dryRun=1</code> to check only.
+        <div id="scripts" className="card scroll-mt-40 p-8 text-center">
+          <h2 className="text-2xl sm:text-3xl">For scripts</h2>
+          <hr className="rule mx-auto my-5" />
+          <p className="text-ink/80">
+            <code className="bg-cream-deep px-1.5 text-[15px]">POST /api/upload</code> with the .xlsx as multipart field{" "}
+            <code className="bg-cream-deep px-1.5 text-[15px]">file</code> or as the raw body.
           </p>
+          <p className="mt-2 text-ink/80">
+            Returns JSON: <code>200</code> started, <code>422</code> rejected with <code>errors[]</code>. Add <code>?dryRun=1</code> to check only.
+          </p>
+          <a href="/api/health" className="link-arrow mt-6">
+            System status
+          </a>
         </div>
-      </aside>
+      </section>
     </div>
   );
 }
