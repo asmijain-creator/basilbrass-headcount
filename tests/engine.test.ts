@@ -4,7 +4,7 @@ import { resetDeps, setDeps } from "@/lib/deps";
 import { TestMailer } from "@/lib/mail";
 import { NoScheduler } from "@/lib/scheduler";
 import { readWithRules } from "@/lib/ai/rules";
-import { getRunView, handleBounce, handleReply, simulateReply, startRun, tick } from "@/lib/engine";
+import { getRunView, handleBounce, handleBounceNotice, handleReply, simulateReply, startRun, tick } from "@/lib/engine";
 import { buildWorkbook, sampleEvent, type WbGuest } from "@/lib/workbook";
 
 let clock: Date;
@@ -167,6 +167,18 @@ describe("full RSVP run", () => {
     const final = mailer.bySubject(/Final headcount/)[0].text;
     expect(final).toMatch(/G001 \| NO_REPLY \| 0/);
     expect(mailer.bySubject(/ESCALATION \[G002\]/).length).toBe(1);
+  });
+
+  it("reads a forwarded Gmail bounce notice and stops emailing that guest", async () => {
+    const runId = await start([G("G001"), G("G002")]);
+    const marked = await handleBounceNotice(
+      "Address not found\n\nYour message wasn't delivered to g002@guests.in because the address couldn't be found.",
+    );
+    expect(marked).toEqual([`G002@${runId}`]);
+    advance(16);
+    await tick();
+    expect(mailer.to("g002@guests.in").length).toBe(1); // invite only, no reminder
+    expect(mailer.to("g001@guests.in").length).toBe(2);
   });
 
   it("matches replies by sender when there is no token, and ignores duplicates", async () => {

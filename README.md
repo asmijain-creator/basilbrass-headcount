@@ -88,18 +88,19 @@ Event: EV-01 - Annual Client Dinner
 | Hosting | Vercel, Mumbai region (`bom1`), deploys from GitHub `main` | The live link always runs the code in this repo |
 | Database | Postgres on Supabase via Drizzle ORM | Every guest, email and decision is kept, so the host can see why a number is what it is |
 | Local / tests | PGlite | Postgres inside Node, so tests and local runs need no setup |
-| Email | Resend (sending, batch invites) + Resend Inbound (replies, bounces, complaints via webhook) | Each guest's Reply-To is unique (`rsvp-<token>@reply.<domain>`), so every reply maps to exactly one guest |
+| Email out | Gmail (SMTP + App Password) via nodemailer; Resend also supported | No domain needed to email any guest's real address. Set `EMAIL_PROVIDER=resend` once a domain is verified |
+| Email in | Resend Inbound on the account's free `<id>.resend.app` address, delivered by webhook | Each guest's Reply-To is unique (`rsvp-<token>@<id>.resend.app`), so every reply maps to exactly one guest. The Gmail inbox auto-forwards there too, so replies sent to the Gmail address (and bounce notices) are caught, matched by sender |
 | Reading replies | Gemini Flash (`@google/genai`), answers checked with zod | Free-text RSVPs; keyword rules take over if Gemini is missing or fails |
 | Timers | Upstash QStash | Calls `/api/tick` at the exact reminder and close times. A daily Vercel cron and the event page are backups |
 | Excel / PDF | ExcelJS, pdf-lib | |
-| Tests | Vitest (45 tests) + `scripts/smoke.ts` | Unit tests and full runs with a fake clock, plus a black-box test against the live URL |
+| Tests | Vitest (52 tests) + `scripts/smoke.ts` | Unit tests and full runs with a fake clock, plus a black-box test against the live URL |
 
 ## Run it locally
 
 ```bash
 npm install
 npm run dev          # http://localhost:3000. Without keys: built-in database, emails simulated, keyword reader
-npm test             # 45 tests
+npm test             # 52 tests
 npm run samples      # writes example good and bad files to samples/
 npm run smoke -- http://localhost:3000 --start
 ```
@@ -109,9 +110,10 @@ Copy `.env.example` to `.env` to connect real services. Every key is optional lo
 ## Deploy
 
 1. Push to GitHub and import the repo in Vercel (region `bom1` is set in `vercel.json`).
-2. In Vercel → Settings → Environment Variables, add the values from `.env.example`: `DATABASE_URL`, `RESEND_API_KEY`, `EMAIL_FROM`, `INBOUND_DOMAIN`, `RESEND_WEBHOOK_SECRET`, `GEMINI_API_KEY`, `QSTASH_TOKEN`, `QSTASH_CURRENT_SIGNING_KEY`, `QSTASH_NEXT_SIGNING_KEY`, `CRON_SECRET`.
-3. In Resend → Webhooks, add `https://<your-app>/api/webhooks/resend` for `email.received`, `email.bounced` and `email.complained`.
-4. Check `https://<your-app>/api/health`, then run `npm run smoke -- https://<your-app>`.
+2. In Vercel → Settings → Environment Variables, add the values from `.env.example`: `GMAIL_USER`, `GMAIL_APP_PASSWORD`, `EMAIL_FROM`, `RESEND_API_KEY`, `INBOUND_DOMAIN` (your `<id>.resend.app`), `RESEND_WEBHOOK_SECRET`, `DATABASE_URL`, `GEMINI_API_KEY`, `QSTASH_TOKEN`, `QSTASH_CURRENT_SIGNING_KEY`, `QSTASH_NEXT_SIGNING_KEY`, `CRON_SECRET`.
+3. In Resend → Webhooks, add `https://<your-app>/api/webhooks/resend` for `email.received` (plus `email.bounced` and `email.complained` if Resend sends).
+4. In the Gmail account → Settings → Forwarding, forward all mail to any address at your `<id>.resend.app` (Google's confirmation code shows up in Resend → Emails → Receiving).
+5. Check `https://<your-app>/api/health`, then run `npm run smoke -- https://<your-app>`.
 
 ## Files
 

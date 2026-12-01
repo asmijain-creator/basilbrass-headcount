@@ -11,7 +11,7 @@ export type OutMail = {
 export type SendResult = { status: "sent" | "simulated" | "skipped" | "failed"; providerId?: string; error?: string };
 
 export interface Mailer {
-  readonly kind: "resend" | "simulated" | "test";
+  readonly kind: "resend" | "gmail" | "simulated" | "test";
   send(mail: OutMail): Promise<SendResult>;
   /** Sends many plain emails (no attachments) using as few API calls as possible. */
   sendMany(mails: OutMail[]): Promise<SendResult[]>;
@@ -19,8 +19,76 @@ export interface Mailer {
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
+const gmailUser = () => process.env.GMAIL_USER?.trim();
+const gmailPass = () => process.env.GMAIL_APP_PASSWORD?.replace(/\s+/g, "");
+
+/** The From header. With Gmail it must be the Gmail address itself (Gmail rewrites anything else). */
 export function fromAddress(): string {
-  return process.env.EMAIL_FROM || "Basil & Brass RSVPs <rsvp@example.com>";
+  const configured = process.env.EMAIL_FROM || "Basil & Brass RSVPs <rsvp@example.com>";
+  const user = gmailUser();
+  if (user && gmailPass()) {
+    const name = configured.match(/^\s*"?([^"<]+?)"?\s*</)?.[1] ?? "Basil & Brass RSVPs";
+    return `${name} <${user}>`;
+  }
+  return configured;
+}
+
+/**
+ * Sending through a Gmail account (SMTP + App Password). No domain needed.
+ * Replies still come back through Resend Inbound, because every email's Reply-To is our receiving address.
+ */
+export class GmailMailer implements Mailer {
+  readonly kind = "gmail" as const;
+  private transport: Promise<import("nodemailer").Transporter>;
+  constructor(user: string, pass: string) {
+    this.transport = import("nodemailer").then((nm) =>
+      nm.createTransport({
+        host: "smtp.gmail.com",
+        port: 465,
+        secure: true,
+        auth: { user, pass },
+        pool: true,
+        maxConnections: 2,
+        maxMessages: 100,
+        connectionTimeout: 15_000,
+        socketTimeout: 30_000,
+      }),
+    );
+  }
+
+  async send(m: OutMail): Promise<SendResult> {
+    let lastError = "unknown error";
+    for (let attempt = 0; attempt < 3; attempt++) {
+      try {
+        const t = await this.transport;
+        const info = await t.sendMail({
+          from: fromAddress(),
+          to: m.to,
+          subject: m.subject,
+          text: m.text,
+          ...(m.replyTo ? { replyTo: m.replyTo } : {}),
+          ...(m.attachments?.length ? { attachments: m.attachments.map((a) => ({ filename: a.filename, content: a.content })) } : {}),
+        });
+        if (info.rejected?.length) return { status: "failed", error: `rejected: ${info.rejected.join(", ")}` };
+        return { status: "sent", providerId: info.messageId };
+      } catch (err) {
+        lastError = (err as Error).message;
+        // Wrong password / account problem: retrying won't help.
+        if (/Invalid login|Username and Password not accepted|EAUTH|535/i.test(lastError)) break;
+      }
+      await sleep(1000 * (attempt + 1));
+    }
+    return { status: "failed", error: lastError.slice(0, 300) };
+  }
+
+  async sendMany(mails: OutMail[]): Promise<SendResult[]> {
+    const out: SendResult[] = [];
+    for (const m of mails) {
+      out.push(await this.send(m));
+      await sleep(250); // stay well under Gmail's rate limits
+    }
+    return out;
+  }
 }
 
 /** Real sending through Resend, with retries on rate limits and short outages. */
@@ -128,9 +196,22 @@ export class TestMailer implements Mailer {
   }
 }
 
+/**
+ * Which sender to use:
+ * - EMAIL_PROVIDER=gmail / resend / simulated forces one.
+ * - Otherwise: Gmail if GMAIL_USER + GMAIL_APP_PASSWORD are set, then Resend if RESEND_API_KEY is set, else simulated.
+ * (Resend's key is still used for receiving replies either way.)
+ */
 export function defaultMailer(): Mailer {
+  const forced = process.env.EMAIL_PROVIDER?.trim().toLowerCase();
+  const user = gmailUser();
+  const pass = gmailPass();
   const key = process.env.RESEND_API_KEY;
-  return key ? new ResendMailer(key) : new SimulatedMailer();
+  if (forced === "simulated") return new SimulatedMailer();
+  if (forced === "resend" && key) return new ResendMailer(key);
+  if ((forced === "gmail" || !forced) && user && pass) return new GmailMailer(user, pass);
+  if (key && forced !== "gmail") return new ResendMailer(key);
+  return new SimulatedMailer();
 }
 
 /** Reply-To address that tells us exactly which guest replied. */

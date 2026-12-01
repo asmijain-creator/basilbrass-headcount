@@ -146,7 +146,7 @@ export async function startRun(input: { bytes: Uint8Array | Buffer; fileName?: s
   const roster: RosterResult = await readRoster(input.bytes);
   const ev = roster.event;
   const fileName = input.fileName ?? null;
-  const emailMode = mailer.kind === "resend" ? "live" : mailer.kind;
+  const emailMode = mailer.kind === "resend" || mailer.kind === "gmail" ? "live" : mailer.kind;
 
   if (!roster.ok) {
     if (input.dryRun) {
@@ -506,6 +506,29 @@ export async function handleBounce(providerId: string, reason: string, kind: "bo
   }
   await log(db, msg.runId, g.id, "bounce", `Email to ${g.guestId} bounced: ${reason.slice(0, 200)}`);
   return "marked undeliverable";
+}
+
+/**
+ * Gmail sends bounce notices ("Address not found") to its own inbox; when that inbox forwards to us,
+ * we find the failed address in the notice and stop emailing that guest.
+ */
+export async function handleBounceNotice(noticeText: string): Promise<string[]> {
+  const db = await getDb();
+  const found = [...new Set((noticeText.match(/[A-Z0-9._%+'-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi) ?? []).map((a) => a.toLowerCase()))];
+  const marked: string[] = [];
+  for (const addr of found) {
+    const rows = await db
+      .select()
+      .from(guests)
+      .innerJoin(runs, eq(guests.runId, runs.id))
+      .where(and(eq(guests.email, addr), eq(runs.status, "OPEN"), eq(guests.state, "PENDING")));
+    for (const { guests: g } of rows) {
+      await db.update(guests).set({ state: "UNDELIVERABLE", doNotEmail: true, undeliverableReason: "email bounced" }).where(eq(guests.id, g.id));
+      await log(db, g.runId, g.id, "bounce", `Email to ${g.guestId} bounced (${addr}); no more emails to them.`);
+      marked.push(`${g.guestId}@${g.runId}`);
+    }
+  }
+  return marked;
 }
 
 // ---------------------------------------------------------------------------

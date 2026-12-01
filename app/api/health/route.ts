@@ -18,7 +18,9 @@ export async function GET() {
   return json({
     ok: database === "ok",
     database: { kind: dbKind(), status: database },
-    email: d.mailer.kind === "resend" ? "resend (live)" : "simulated (no RESEND_API_KEY)",
+    email:
+      d.mailer.kind === "gmail" ? "gmail (live)" : d.mailer.kind === "resend" ? "resend (live)" : "simulated (no GMAIL_USER/GMAIL_APP_PASSWORD or RESEND_API_KEY)",
+    receivingKey: !!process.env.RESEND_API_KEY,
     inbound: process.env.INBOUND_DOMAIN ? `replies go to *@${process.env.INBOUND_DOMAIN}` : "not set (INBOUND_DOMAIN)",
     webhookSigned: !!process.env.RESEND_WEBHOOK_SECRET,
     ai: process.env.GEMINI_API_KEY ? `gemini (${process.env.GEMINI_MODEL || "gemini-flash-latest"})` : "keyword rules only (no GEMINI_API_KEY)",

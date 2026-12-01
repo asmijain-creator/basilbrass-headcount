@@ -1,5 +1,5 @@
 import { json } from "@/lib/http";
-import { handleBounce, handleReply } from "@/lib/engine";
+import { handleBounce, handleBounceNotice, handleReply } from "@/lib/engine";
 import { bareAddress, fromAddress, tokenFromAddresses } from "@/lib/mail";
 import { fetchReceivedEmail, htmlToText, isAutoReply, verifySvix } from "@/lib/mail/webhook";
 import { getDb } from "@/lib/db";
@@ -44,7 +44,9 @@ export async function POST(req: Request) {
 
   try {
     if (evt.type === "email.received") {
-      const to = Array.isArray(d.to) ? d.to : d.to ? [d.to] : [];
+      const asList = (v: unknown) => (Array.isArray(v) ? v.map(String) : v ? [String(v)] : []);
+      // received_for = the address Resend actually received it on (our rsvp-<token>@ Reply-To).
+      const to = [...asList(d.to), ...asList((d as Record<string, unknown>).received_for), ...asList((d as Record<string, unknown>).cc)];
       const from = bareAddress(d.from ?? "");
       let text = d.text;
       let headers = headerMap(d.headers);
@@ -56,6 +58,9 @@ export async function POST(req: Request) {
       if (!text && d.html) text = htmlToText(d.html);
 
       if (from && from === bareAddress(fromAddress())) return json({ ok: true, ignored: "our own email" });
+      if (/^(mailer-daemon|postmaster)@/i.test(from) || /^(delivery status notification|undeliver|mail delivery (failed|subsystem)|returned mail)/i.test(d.subject ?? "")) {
+        return json({ ok: true, bounceNotice: await handleBounceNotice(text ?? "") });
+      }
       if (isAutoReply(d.subject, headers)) {
         const db = await getDb();
         await db.insert(activity).values({ runId: null, kind: "auto_reply", message: `Automatic reply from ${from} ignored (${d.subject ?? "no subject"}).` });
