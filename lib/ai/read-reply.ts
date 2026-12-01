@@ -50,7 +50,7 @@ let client: GoogleGenAI | null = null;
 function gemini(): GoogleGenAI | null {
   const key = process.env.GEMINI_API_KEY;
   if (!key) return null;
-  client ??= new GoogleGenAI({ apiKey: key });
+  client ??= new GoogleGenAI({ apiKey: key, apiVersion: "v1beta" }); // the "-latest" model aliases only exist on v1beta
   return client;
 }
 

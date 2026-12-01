@@ -20,6 +20,24 @@ async function main() {
     }
   } else line(null, "Database", "DATABASE_URL empty: built-in PGlite will be used");
 
+  // Gmail (logs in over SMTP and disconnects; sends nothing)
+  if (process.env.GMAIL_USER && process.env.GMAIL_APP_PASSWORD) {
+    try {
+      const { default: nodemailer } = await import("nodemailer");
+      const t = nodemailer.createTransport({
+        host: "smtp.gmail.com",
+        port: 465,
+        secure: true,
+        auth: { user: process.env.GMAIL_USER.trim(), pass: process.env.GMAIL_APP_PASSWORD.replace(/\s+/g, "") },
+      });
+      await t.verify();
+      t.close();
+      line(true, "Gmail", `logged in as ${process.env.GMAIL_USER.trim()}`);
+    } catch (err) {
+      line(false, "Gmail", (err as Error).message.split("\n")[0]);
+    }
+  } else line(null, "Gmail", "GMAIL_USER / GMAIL_APP_PASSWORD empty");
+
   // Resend
   if (process.env.RESEND_API_KEY) {
     const res = await fetch("https://api.resend.com/domains", { headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}` } });
@@ -34,7 +52,7 @@ async function main() {
   // Gemini
   if (process.env.GEMINI_API_KEY) {
     try {
-      const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
+      const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY, apiVersion: "v1beta" });
       const model = process.env.GEMINI_MODEL || "gemini-flash-latest";
       const r = await ai.models.generateContent({ model, contents: "Reply with the word OK." });
       line(true, "Gemini", `${model}: ${(r.text ?? "").trim().slice(0, 20)}`);
