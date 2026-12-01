@@ -18,7 +18,8 @@
     "check-keys": "tsx --env-file=.env scripts/check-keys.ts",
     "eval-replies": "tsx --env-file=.env scripts/eval-replies.ts",
     "qstash-schedule": "tsx --env-file=.env scripts/qstash-schedule.ts",
-    "test-file": "tsx scripts/make-test-file.ts"
+    "test-file": "tsx scripts/make-test-file.ts",
+    "demo-file": "tsx scripts/make-demo-file.ts"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.6.1",

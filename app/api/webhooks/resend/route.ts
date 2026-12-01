@@ -57,7 +57,10 @@ export async function POST(req: Request) {
       }
       if (!text && d.html) text = htmlToText(d.html);
 
-      if (from && from === bareAddress(fromAddress())) return json({ ok: true, ignored: "our own email" });
+      // Our own outgoing mail can come back via the Gmail forward; skip it. But a guest who replies
+      // from the sending account itself still hits their rsvp-<token>@ address, so keep those.
+      const token = tokenFromAddresses(to);
+      if (!token && from && from === bareAddress(fromAddress())) return json({ ok: true, ignored: "our own email" });
       if (/^(mailer-daemon|postmaster)@/i.test(from) || /^(delivery status notification|undeliver|mail delivery (failed|subsystem)|returned mail)/i.test(d.subject ?? "")) {
         return json({ ok: true, bounceNotice: await handleBounceNotice(text ?? "") });
       }
@@ -67,7 +70,7 @@ export async function POST(req: Request) {
         return json({ ok: true, ignored: "automatic reply" });
       }
       const result = await handleReply({
-        token: tokenFromAddresses(to),
+        token,
         fromAddr: from,
         subject: d.subject ?? null,
         text: text ?? "",
