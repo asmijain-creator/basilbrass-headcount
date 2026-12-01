@@ -19,7 +19,7 @@ Host ─ upload .xlsx ─► /api/upload ─► check the file ──✗──�
                                           ▼
                               Postgres (runs, guests, emails, activity)
                                           │
-                    invitations (Resend) ─┤◄─ QStash timers ─► /api/tick: reminders 1 and 2, window close
+                    invitations (Gmail) ──┤◄─ QStash timers ─► /api/tick: reminders 1 and 2, window close
                                           │
 Guest replies ─► Resend Inbound ─► /api/webhooks/resend ─► keyword opt-out check ─► Gemini reads the reply
                                           │                                        (keyword rules if Gemini is down)

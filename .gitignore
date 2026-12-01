@@ -9,3 +9,4 @@ out/
 next-env.d.ts
 private-links.txt
 test-event*.xlsx
+*.mp4

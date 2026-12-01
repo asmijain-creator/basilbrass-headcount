@@ -5,7 +5,7 @@
  * real inbox you control, so you can reply as each guest on camera:
  *   - G001 (VIP) is the host address itself
  *   - G002..G006 are Gmail "+" aliases (you+g002@gmail.com ...), which all land in your Gmail inbox
- * Capacity 6, reminders every 5 minutes, RSVP window 20 minutes.
+ * Capacity 6, reminders every 5 minutes, RSVP window 20 minutes (override with DEMO_GAP / DEMO_WINDOW).
  * The output is gitignored (test-event*.xlsx) because it contains your addresses.
  */
 import { writeFileSync } from "node:fs";
@@ -34,8 +34,8 @@ const buf = await buildWorkbook({
     event_name: "Basil & Brass Demo Dinner",
     venue_capacity: 6,
     host_email: host,
-    reminder_gap_minutes: 5,
-    rsvp_window_minutes: 20,
+    reminder_gap_minutes: Number(process.env.DEMO_GAP ?? 5),
+    rsvp_window_minutes: Number(process.env.DEMO_WINDOW ?? 20),
   }),
 });
 writeFileSync(out, buf);
