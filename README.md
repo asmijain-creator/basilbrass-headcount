@@ -4,6 +4,15 @@ An event host uploads one guest list. The app emails every guest, chases the one
 
 MESA Term 2 mid-term build: *Getting the Headcount Right at Basil & Brass*.
 
+| | |
+|---|---|
+| **Live app** | https://basilbrass-headcount-sigma.vercel.app (no login) |
+| **Upload endpoint** | `POST https://basilbrass-headcount-sigma.vercel.app/api/upload` (see [For scripts](#for-scripts--automated-testing)) |
+| **System status** | https://basilbrass-headcount-sigma.vercel.app/api/health |
+| **Demo video** | _link to be added_ |
+| **Code** | this repository; every push to `main` deploys to the live app on Vercel |
+| **Input template** | [`public/BasilBrass_Input_Template.xlsx`](public/BasilBrass_Input_Template.xlsx), plus good and bad example files in [`samples/`](samples/) |
+
 ```
 Host ─ upload .xlsx ─► /api/upload ─► check the file ──✗──► host told what's wrong (no guest emailed)
                                           │✓
@@ -93,14 +102,14 @@ Event: EV-01 - Annual Client Dinner
 | Reading replies | Gemini Flash (`@google/genai`), answers checked with zod | Free-text RSVPs; keyword rules take over if Gemini is missing or fails |
 | Timers | Upstash QStash | Calls `/api/tick` at the exact reminder and close times. A daily Vercel cron and the event page are backups |
 | Excel / PDF | ExcelJS, pdf-lib | |
-| Tests | Vitest (52 tests) + `scripts/smoke.ts` | Unit tests and full runs with a fake clock, plus a black-box test against the live URL |
+| Tests | Vitest (53 tests) + `scripts/smoke.ts` | Unit tests and full runs with a fake clock, plus a black-box test against the live URL |
 
 ## Run it locally
 
 ```bash
 npm install
 npm run dev          # http://localhost:3000. Without keys: built-in database, emails simulated, keyword reader
-npm test             # 52 tests
+npm test             # 53 tests
 npm run samples      # writes example good and bad files to samples/
 npm run smoke -- http://localhost:3000 --start
 ```
@@ -131,4 +140,5 @@ Copy `.env.example` to `.env` to connect real services. Every key is optional lo
 | `lib/pdf.ts` | Caterer pack |
 | `app/` | Upload page, event page, API routes |
 | `tests/` | Vitest tests |
-| `scripts/` | Sample files, smoke test, key check, reply-reader evaluation |
+| `scripts/` | Sample files, demo file, smoke test, key check, reply-reader evaluation |
+| `docs/demo-script.md` | Scene-by-scene script for the demo video |
